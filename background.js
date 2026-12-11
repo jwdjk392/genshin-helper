@@ -4,14 +4,30 @@ addEventListener("unhandledrejection", async (event) => {
     Analytics.fireErrorEvent(event.reason)
 })
 
+chrome.contextMenus.onClicked.addListener((data) => {
+    if (data.menuItemId == "redeem") {
+        let code = data.selectionText.replace(/\s+/g, '')
+        console.log(code)
+        const url = chrome.i18n.getMessage("redeemUrl") + encodeURIComponent(code)
+        console.log("Opening new tab ", url)
+        chrome.tabs.create({url});
+    }
+})
+
 chrome.runtime.onInstalled.addListener(() => {
-    reRegisterContextMenu()
     Analytics.fireEvent("install", {version: chrome.runtime.getManifest().version})
     console.log("New install detected!")
+
+    chrome.contextMenus.removeAll(() => {
+        chrome.contextMenus.create({
+            title: chrome.i18n.getMessage("contextMenuRedeem"),
+            id: "redeem",
+            contexts: ["selection"]
+        })
+    })
 })
 
 chrome.runtime.onStartup.addListener(() => {
-    reRegisterContextMenu()
     chrome.storage.local.get("autoCheckIn", (data) => {
         if (data.autoCheckIn) {
             console.log("Auto check in...")
@@ -21,27 +37,6 @@ chrome.runtime.onStartup.addListener(() => {
         }
     })
 })
-
-function reRegisterContextMenu() {
-    chrome.contextMenus.removeAll(() => {
-        chrome.contextMenus.create({
-            title: chrome.i18n.getMessage("contextMenuRedeem"),
-            id: "redeem",
-            contexts: ["selection"]
-        })
-    })
-
-    chrome.contextMenus.onClicked.addListener((data) => {
-        if (data.menuItemId == "redeem") {
-            let code = data.selectionText.replace(/\s+/g, '')
-            console.log(code)
-            const url = chrome.i18n.getMessage("redeemUrl") + encodeURIComponent(code)
-            console.log("Opening new tab ", url)
-            chrome.tabs.create({url});
-        }
-    })
-}
-
 
 /**
  * Auto check in
